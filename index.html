@@ -42,9 +42,9 @@ function playSound(){
 }
 async function loadPrice(){
   try{
-    fetch('https://api.gold-api.com/price/XAU')
+    fetch('https://data-asg.goldprice.org/dbXRates/USD')
     let d = await r.json();
-    let price = d.price;
+    let price = d.items[0].xauPrice;
     document.getElementById('usd').innerText = '$ ' + price.toLocaleString();
     let tolaPKR = Math.round((price/31.1035)*11.664*278);
     document.getElementById('pkr').innerText = '1 Tola Pakistan: Rs ' + tolaPKR.toLocaleString();
