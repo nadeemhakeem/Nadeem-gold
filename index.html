@@ -40,19 +40,30 @@ function playSound(){
   o.connect(g); g.connect(ctx.destination);
   o.frequency.value = 880; o.start(); o.stop(ctx.currentTime+0.3);
 }
-async function loadPrice(){
-  try{
-    fetch('https://data-asg.goldprice.org/dbXRates/USD')
-    let d = await r.json();
-    let price = d.items[0].xauPrice;
-    document.getElementById('usd').innerText = '$ ' + price.toLocaleString();
-    let tolaPKR = Math.round((price/31.1035)*11.664*278);
-    document.getElementById('pkr').innerText = '1 Tola Pakistan: Rs ' + tolaPKR.toLocaleString();
-    document.getElementById('time').innerText = 'Updated: ' + new Date().toLocaleTimeString();
-    if(lastPrice!==0 && price!==lastPrice){ playSound(); }
-    lastPrice = price;
-  }catch(e){
-    document.getElementById('usd').innerText = 'Check Internet';
+async async function loadPrice(){
+  let urls = [
+    'https://data-asg.goldprice.org/dbXRates/USD',
+    'https://api.allorigins.win/raw?url=https://api.gold-api.com/price/XAU',
+    'https://api.gold-api.com/price/XAU'
+  ];
+  for(let u of urls){
+    try{
+      let r = await fetch(u);
+      let d = await r.json();
+      let price = d.price || (d.items && d.items[0].xauPrice);
+      if(price){
+        document.getElementById('usd').innerText = '$ ' + price.toLocaleString();
+        let tolaPKR = Math.round((price/31.1035)*11.664*278);
+        document.getElementById('pkr').innerText = '1 Tola Pakistan: Rs ' + tolaPKR.toLocaleString();
+        document.getElementById('time').innerText = 'Updated: ' + new Date().toLocaleTimeString();
+        if(lastPrice!=0 && price!=lastPrice){ playSound(); }
+        lastPrice = price;
+        return;
+      }
+    }catch(e){}
+  }
+  document.getElementById('usd').innerText = 'Check Internet';
+}
   }
 }
 loadPrice();
