@@ -3,58 +3,76 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nadeem Gold Rate</title>
+<title>Nadeem Gold - Trading Signal</title>
 <style>
-body{font-family:Arial,sans-serif;background:#111;color:#fff;text-align:center;padding:20px}
-.box{background:#222;padding:20px;border-radius:15px;max-width:400px;margin:auto;border:2px solid gold}
-h1{color:gold}
-#usd{font-size:28px;color:#00ff88;font-weight:bold}
+body{font-family:Arial,sans-serif;background:#111;color:#fff;text-align:center;padding:15px}
+.box{background:#222;padding:20px;border-radius:15px;max-width:420px;margin:auto;border:2px solid gold}
+h1{color:gold;margin:0}
+#usd{font-size:30px;color:#00ff88;font-weight:bold;margin-top:10px}
 #pkr{font-size:22px;color:#ffcc00}
-button{background:gold;border:none;padding:12px 20px;font-size:18px;border-radius:10px;cursor:pointer;margin-top:15px}
-#time{margin-top:10px;color:#aaa;font-size:13px}
+#signal{font-size:26px;font-weight:bold;padding:12px;border-radius:10px;margin-top:15px}
+.buy{background:#00c853;color:#fff}
+.sell{background:#ff1744;color:#fff}
+.hold{background:#ff9800;color:#fff}
+#trend{margin-top:10px;font-size:16px}
+#hl{margin-top:10px;color:#aaa;font-size:14px}
+button{background:gold;border:none;padding:12px 20px;font-size:17px;border-radius:10px;cursor:pointer;margin-top:12px}
+#time{margin-top:8px;color:#aaa;font-size:12px}
 </style>
 </head>
 <body>
 <div class="box">
 <h1>✨ NADEEM GOLD ✨</h1>
-<p>1 Tola Gold Rate</p>
+<p>1 Tola Gold - Live Trading</p>
 <div id="usd">Loading...</div>
 <div id="pkr"></div>
+<div id="signal" class="hold">WAIT...</div>
+<div id="trend">Trend: --</div>
+<div id="hl">Today High: -- | Low: --</div>
 <div id="time"></div>
-<button onclick="loadPrice()">🔄 Refresh</button>
-<p style="font-size:12px;color:#888">Live Gold Price - Updated Every 30 Sec</p>
+<button onclick="loadPrice()">🔄 Refresh</button><br>
+<button onclick="toggleAlarm()" id="alarmBtn">🔔 Alarm ON</button>
+<p style="font-size:12px;color:#888">Signal is for learning only - Not financial advice</p>
 </div>
 <script>
+let lastPrice=0, firstPrice=0, high=0, low=999999, alarmOn=true;
+function toggleAlarm(){ alarmOn=!alarmOn; document.getElementById('alarmBtn').innerText = alarmOn ? "🔔 Alarm ON" : "🔕 Alarm OFF"; }
+function beep(){ try{ let ctx=new (window.AudioContext||window.webkitAudioContext)(); let o=ctx.createOscillator(); o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.5); }catch(e){} }
 async function loadPrice(){
-  document.getElementById('usd').innerText = "Loading...";
-  const urls = [
-    "https://api.gold-api.com/price/XAU",
-    "https://data-asg.goldprice.org/dbXRates/USD",
-    "https://api.allorigins.win/raw?url=https://data-asg.goldprice.org/dbXRates/USD"
-  ];
+  const urls=["https://api.gold-api.com/price/XAU","https://data-asg.goldprice.org/dbXRates/USD"];
   for(let url of urls){
     try{
-      let res = await fetch(url);
-      let data = await res.json();
-      let pricePerOunce = data.price || data.items[0].currUSD;
-      let pricePerTola = pricePerOunce / 31.1035 * 11.664;
-      let usdRate = 278;
-      try{
-        let r2 = await fetch("https://api.exchangerate-api.com/v4/latest/USD");
-        let d2 = await r2.json();
-        usdRate = d2.rates.PKR;
-      }catch(e){}
-      let pkrPrice = Math.round(pricePerTola * usdRate);
-      document.getElementById('usd').innerText = "$ " + Math.round(pricePerTola).toLocaleString() + " / Tola";
-      document.getElementById('pkr').innerText = "Rs " + pkrPrice.toLocaleString() + " / Tola";
-      document.getElementById('time').innerText = "Updated: " + new Date().toLocaleTimeString();
+      let res=await fetch(url); let data=await res.json();
+      let pricePerOunce=data.price || data.items[0].currUSD;
+      let pricePerTola=pricePerOunce/31.1035*11.664;
+      let usdRate=278;
+      try{ let r2=await fetch("https://api.exchangerate-api.com/v4/latest/USD"); let d2=await r2.json(); usdRate=d2.rates.PKR; }catch(e){}
+      let pkrPrice=Math.round(pricePerTola*usdRate);
+      if(firstPrice==0) firstPrice=pricePerTola;
+      if(pricePerTola>high) high=pricePerTola;
+      if(pricePerTola<low) low=pricePerTola;
+      let change = lastPrice ? ((pricePerTola-lastPrice)/lastPrice*100) : 0;
+      let dayChange = ((pricePerTola-firstPrice)/firstPrice*100);
+      let sig=document.getElementById('signal');
+      let signalText="", cls="";
+      if(dayChange>0.3){ signalText="🟢 BUY - Price Up"; cls="buy"; if(alarmOn && change>0.2) beep(); }
+      else if(dayChange<-0.3){ signalText="🔴 SELL - Price Down"; cls="sell"; if(alarmOn && change<-0.2) beep(); }
+      else{ signalText="🟡 HOLD - Wait"; cls="hold"; }
+      sig.innerText=signalText; sig.className=cls;
+      let arrow = change>=0 ? "🔼" : "🔽";
+      document.getElementById('usd').innerText="$ "+Math.round(pricePerTola).toLocaleString()+" / Tola "+arrow;
+      document.getElementById('pkr').innerText="Rs "+pkrPrice.toLocaleString()+" / Tola";
+      document.getElementById('trend').innerText="Trend: "+(dayChange>=0?"UP 📈 ":"DOWN 📉 ")+dayChange.toFixed(2)+"% | Change: "+change.toFixed(3)+"%";
+      document.getElementById('hl').innerText="Today High: $"+Math.round(high).toLocaleString()+" | Low: $"+Math.round(low).toLocaleString();
+      document.getElementById('time').innerText="Updated: "+new Date().toLocaleTimeString();
+      lastPrice=pricePerTola;
       return;
     }catch(e){}
   }
-  document.getElementById('usd').innerText = "Check Internet - Press Refresh";
+  document.getElementById('usd').innerText="Check Internet - Press Refresh";
 }
 loadPrice();
-setInterval(loadPrice, 30000);
+setInterval(loadPrice,30000);
 </script>
 </body>
 </html>
