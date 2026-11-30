@@ -1,75 +1,63 @@
 <!DOCTYPE html>
-<html lang="ur">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nadeem Gold - Live Price</title>
+<title>Nadeem Gold Rate</title>
 <style>
-body{margin:0;font-family:sans-serif;background:#0f0f0f;color:white;text-align:center}
-.top{background:linear-gradient(135deg,#FFD700,#B8860B);color:black;padding:20px;border-radius:0 0 25px 25px}
-.top h1{margin:0;font-size:32px}
-.price-box{background:#1e1e1e;margin:20px;padding:20px;border-radius:20px;border:2px solid #FFD700}
-.price{font-size:42px;color:#FFD700;font-weight:bold}
-button{background:#FFD700;border:none;padding:15px 25px;border-radius:50px;font-size:18px;font-weight:bold;margin:10px;cursor:pointer}
-.small{color:#aaa;font-size:13px}
-.tola{font-size:24px;margin-top:10px}
+body{font-family:Arial,sans-serif;background:#111;color:#fff;text-align:center;padding:20px}
+.box{background:#222;padding:20px;border-radius:15px;max-width:400px;margin:auto;border:2px solid gold}
+h1{color:gold}
+#usd{font-size:28px;color:#00ff88;font-weight:bold}
+#pkr{font-size:22px;color:#ffcc00}
+button{background:gold;border:none;padding:12px 20px;font-size:18px;border-radius:10px;cursor:pointer;margin-top:15px}
+#time{margin-top:10px;color:#aaa;font-size:13px}
 </style>
 </head>
 <body>
-<div class="top">
+<div class="box">
 <h1>✨ NADEEM GOLD ✨</h1>
-<p>Azeem Pansar Store - Lahore</p>
+<p>1 Tola Gold Rate</p>
+<div id="usd">Loading...</div>
+<div id="pkr"></div>
+<div id="time"></div>
+<button onclick="loadPrice()">🔄 Refresh</button>
+<p style="font-size:12px;color:#888">Live Gold Price - Updated Every 30 Sec</p>
 </div>
-
-<div class="price-box">
-<p>LIVE GOLD PRICE - 1 OUNCE</p>
-<div class="price" id="usd">Loading...</div>
-<div class="tola" id="pkr">...</div>
-<p class="small" id="time">...</p>
-<button onclick="loadPrice()">🔄 Refresh Price</button><br>
-<button onclick="playSound()">🔊 Awaz ON / Beep Bajao</button>
-</div>
-
-<p class="small">1 Tola = 11.664 Gram | USD to PKR Rate: 278</p>
 
 <script>
-let lastPrice = 0;
-function playSound(){
-  let ctx = new (window.AudioContext || window.webkitAudioContext)();
-  let o = ctx.createOscillator(); let g = ctx.createGain();
-  o.connect(g); g.connect(ctx.destination);
-  o.frequency.value = 880; o.start(); o.stop(ctx.currentTime+0.3);
-}
-async async function loadPrice(){
-  let urls = [
-    'https://data-asg.goldprice.org/dbXRates/USD',
-    'https://api.allorigins.win/raw?url=https://api.gold-api.com/price/XAU',
-    'https://api.gold-api.com/price/XAU'
+async function loadPrice(){
+  document.getElementById('usd').innerText = "Loading...";
+  const urls = [
+    "https://data-asg.goldprice.org/dbXRates/USD",
+    "https://api.allorigins.win/raw?url=https://data-asg.goldprice.org/dbXRates/USD",
+    "https://api.codetabs.com/v1/proxy?quest=https://data-asg.goldprice.org/dbXRates/USD"
   ];
-  for(let u of urls){
+  for(let url of urls){
     try{
-      let r = await fetch(u);
-      let d = await r.json();
-      let price = d.price || (d.items && d.items[0].xauPrice);
-      if(price){
-        document.getElementById('usd').innerText = '$ ' + price.toLocaleString();
-        let tolaPKR = Math.round((price/31.1035)*11.664*278);
-        document.getElementById('pkr').innerText = '1 Tola Pakistan: Rs ' + tolaPKR.toLocaleString();
-        document.getElementById('time').innerText = 'Updated: ' + new Date().toLocaleTimeString();
-        if(lastPrice!=0 && price!=lastPrice){ playSound(); }
-        lastPrice = price;
-        return;
-      }
-    }catch(e){}
+      let res = await fetch(url);
+      let data = await res.json();
+      let pricePerOunce = data.items[0].currUSD;
+      let pricePerTola = pricePerOunce / 31.1035 * 11.664;
+      let usdRate = 278;
+      try{
+        let r2 = await fetch("https://api.exchangerate-api.com/v4/latest/USD");
+        let d2 = await r2.json();
+        usdRate = d2.rates.PKR;
+      }catch(e){}
+      let pkrPrice = Math.round(pricePerTola * usdRate);
+      document.getElementById('usd').innerText = "$ " + Math.round(pricePerTola).toLocaleString() + " / Tola";
+      document.getElementById('pkr').innerText = "Rs " + pkrPrice.toLocaleString() + " / Tola";
+      document.getElementById('time').innerText = "Updated: " + new Date().toLocaleTimeString();
+      return;
+    }catch(e){
+      console.log("fail", url);
+    }
   }
-  document.getElementById('usd').innerText = 'Check Internet';
-}
-  }
+  document.getElementById('usd').innerText = "Check Internet - Press Refresh";
 }
 loadPrice();
 setInterval(loadPrice, 30000);
 </script>
 </body>
 </html>
-loadPrice();
-setInterval(loadPrice, 30000);
