@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nadeem Gold - Live Price</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#0f0f0f;color:white;text-align:center}
+.top{background:linear-gradient(135deg,#FFD700,#B8860B);color:black;padding:20px;border-radius:0 0 25px 25px}
+.top h1{margin:0;font-size:32px}
+.price-box{background:#1e1e1e;margin:20px;padding:20px;border-radius:20px;border:2px solid #FFD700}
+.price{font-size:42px;color:#FFD700;font-weight:bold}
+button{background:#FFD700;border:none;padding:15px 25px;border-radius:50px;font-size:18px;font-weight:bold;margin:10px;cursor:pointer}
+.small{color:#aaa;font-size:13px}
+.tola{font-size:24px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="top">
+<h1>✨ NADEEM GOLD ✨</h1>
+<p>Azeem Pansar Store - Lahore</p>
+</div>
+
+<div class="price-box">
+<p>LIVE GOLD PRICE - 1 OUNCE</p>
+<div class="price" id="usd">Loading...</div>
+<div class="tola" id="pkr">...</div>
+<p class="small" id="time">...</p>
+<button onclick="loadPrice()">🔄 Refresh Price</button><br>
+<button onclick="playSound()">🔊 Awaz ON / Beep Bajao</button>
+</div>
+
+<p class="small">1 Tola = 11.664 Gram | USD to PKR Rate: 278</p>
+
+<script>
+let lastPrice = 0;
+function playSound(){
+  let ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let o = ctx.createOscillator(); let g = ctx.createGain();
+  o.connect(g); g.connect(ctx.destination);
+  o.frequency.value = 880; o.start(); o.stop(ctx.currentTime+0.3);
+}
+async function loadPrice(){
+  try{
+    let r = await fetch('https://data-asg.goldprice.org/dbXRates/USD');
+    let d = await r.json();
+    let price = d.items[0].curr;
+    document.getElementById('usd').innerText = '$ ' + price.toLocaleString();
+    let tolaPKR = Math.round((price/31.1035)*11.664*278);
+    document.getElementById('pkr').innerText = '1 Tola Pakistan: Rs ' + tolaPKR.toLocaleString();
+    document.getElementById('time').innerText = 'Updated: ' + new Date().toLocaleTimeString();
+    if(lastPrice!==0 && price!==lastPrice){ playSound(); }
+    lastPrice = price;
+  }catch(e){
+    document.getElementById('usd').innerText = 'Check Internet';
+  }
+}
+loadPrice();
+setInterval(loadPrice, 30000);
+</script>
+</body>
+</html>
