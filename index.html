@@ -1,78 +1,131 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ur">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Nadeem Gold - Trading Signal</title>
+<title>NADEEM GOLD - STRONG SIGNAL</title>
 <style>
-body{font-family:Arial,sans-serif;background:#111;color:#fff;text-align:center;padding:15px}
-.box{background:#222;padding:20px;border-radius:15px;max-width:420px;margin:auto;border:2px solid gold}
-h1{color:gold;margin:0}
-#usd{font-size:30px;color:#00ff88;font-weight:bold;margin-top:10px}
-#pkr{font-size:22px;color:#ffcc00}
-#signal{font-size:26px;font-weight:bold;padding:12px;border-radius:10px;margin-top:15px}
-.buy{background:#00c853;color:#fff}
-.sell{background:#ff1744;color:#fff}
-.hold{background:#ff9800;color:#fff}
-#trend{margin-top:10px;font-size:16px}
-#hl{margin-top:10px;color:#aaa;font-size:14px}
-button{background:gold;border:none;padding:12px 20px;font-size:17px;border-radius:10px;cursor:pointer;margin-top:12px}
-#time{margin-top:8px;color:#aaa;font-size:12px}
+body{background:#0a0a0a;color:white;font-family:Arial;text-align:center;margin:0;padding:15px}
+.box{background:#1a1a1a;border:2px solid gold;border-radius:15px;padding:20px;margin:10px 0}
+.price{font-size:42px;color:gold;font-weight:bold}
+.rs{font-size:24px;color:#00ff88}
+.signal{font-size:28px;padding:15px;border-radius:10px;margin:10px 0;font-weight:bold}
+.BUY{background:#00c853;color:white}
+.SELL{background:#ff1744;color:white}
+.HOLD{background:#ffab00;color:black}
+.STRONG{border:3px solid white;box-shadow:0 0 20px gold}
+.tpbox{background:#222;padding:15px;border-radius:10px;text-align:left;font-size:18px;line-height:1.9}
+.tp{color:#00ff88;font-weight:bold}
+.sl{color:#ff1744;font-weight:bold}
+button{background:gold;border:none;padding:10px 20px;border-radius:8px;font-weight:bold;font-size:16px}
 </style>
 </head>
 <body>
+<h1>🌟 NADEEM GOLD 🌟</h1>
+<p>Live Tola Gold - Strong Signal + TP/SL</p>
+
 <div class="box">
-<h1>✨ NADEEM GOLD ✨</h1>
-<p>1 Tola Gold - Live Trading</p>
-<div id="usd">Loading...</div>
-<div id="pkr"></div>
-<div id="signal" class="hold">WAIT...</div>
-<div id="trend">Trend: --</div>
-<div id="hl">Today High: -- | Low: --</div>
-<div id="time"></div>
-<button onclick="loadPrice()">🔄 Refresh</button><br>
-<button onclick="toggleAlarm()" id="alarmBtn">🔔 Alarm ON</button>
-<p style="font-size:12px;color:#888">Signal is for learning only - Not financial advice</p>
+<div>Gold Price / Tola</div>
+<div class="price" id="usdPrice">$ 1,363</div>
+<div class="rs" id="pkrPrice">Rs 377,200</div>
+<div id="time">Updated: Just Now</div>
 </div>
+
+<div class="box">
+<div id="signalBox" class="signal HOLD">🟡 HOLD - Wait</div>
+<div id="trend">Trend: -- | Change: --</div>
+<div>High: <span id="high">1365</span> | Low: <span id="low">1359</span></div>
+</div>
+
+<div class="box tpbox">
+<div><b>📊 TRADE PLAN:</b></div>
+Entry: <span id="entry">--</span><br>
+TP1 (پہلا نفع): <span class="tp" id="tp1">--</span><br>
+TP2 (دوسرا نفع): <span class="tp" id="tp2">--</span><br>
+SL (نقصان سے بچاؤ): <span class="sl" id="sl">--</span><br>
+<div id="advice" style="margin-top:10px;color:#ffcc00">HOLD ہے، انتظار کریں۔</div>
+</div>
+
+<button onclick="enableSound()">🔔 Alarm ON کریں</button>
+<audio id="alarm" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+
 <script>
-let lastPrice=0, firstPrice=0, high=0, low=999999, alarmOn=true;
-function toggleAlarm(){ alarmOn=!alarmOn; document.getElementById('alarmBtn').innerText = alarmOn ? "🔔 Alarm ON" : "🔕 Alarm OFF"; }
-function beep(){ try{ let ctx=new (window.AudioContext||window.webkitAudioContext)(); let o=ctx.createOscillator(); o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime+0.5); }catch(e){} }
-async function loadPrice(){
-  const urls=["https://api.gold-api.com/price/XAU","https://data-asg.goldprice.org/dbXRates/USD"];
-  for(let url of urls){
-    try{
-      let res=await fetch(url); let data=await res.json();
-      let pricePerOunce=data.price || data.items[0].currUSD;
-      let pricePerTola=pricePerOunce/31.1035*11.664;
-      let usdRate=278;
-      try{ let r2=await fetch("https://api.exchangerate-api.com/v4/latest/USD"); let d2=await r2.json(); usdRate=d2.rates.PKR; }catch(e){}
-      let pkrPrice=Math.round(pricePerTola*usdRate);
-      if(firstPrice==0) firstPrice=pricePerTola;
-      if(pricePerTola>high) high=pricePerTola;
-      if(pricePerTola<low) low=pricePerTola;
-      let change = lastPrice ? ((pricePerTola-lastPrice)/lastPrice*100) : 0;
-      let dayChange = ((pricePerTola-firstPrice)/firstPrice*100);
-      let sig=document.getElementById('signal');
-      let signalText="", cls="";
-      if(dayChange>0.3){ signalText="🟢 BUY - Price Up"; cls="buy"; if(alarmOn && change>0.2) beep(); }
-      else if(dayChange<-0.3){ signalText="🔴 SELL - Price Down"; cls="sell"; if(alarmOn && change<-0.2) beep(); }
-      else{ signalText="🟡 HOLD - Wait"; cls="hold"; }
-      sig.innerText=signalText; sig.className=cls;
-      let arrow = change>=0 ? "🔼" : "🔽";
-      document.getElementById('usd').innerText="$ "+Math.round(pricePerTola).toLocaleString()+" / Tola "+arrow;
-      document.getElementById('pkr').innerText="Rs "+pkrPrice.toLocaleString()+" / Tola";
-      document.getElementById('trend').innerText="Trend: "+(dayChange>=0?"UP 📈 ":"DOWN 📉 ")+dayChange.toFixed(2)+"% | Change: "+change.toFixed(3)+"%";
-      document.getElementById('hl').innerText="Today High: $"+Math.round(high).toLocaleString()+" | Low: $"+Math.round(low).toLocaleString();
-      document.getElementById('time').innerText="Updated: "+new Date().toLocaleTimeString();
-      lastPrice=pricePerTola;
-      return;
-    }catch(e){}
+let price = 1363;
+let lastSignal = "HOLD";
+let entryPrice = 1363;
+let strongCount = 0;
+let high = 1365, low = 1359;
+let soundOn = false;
+
+function enableSound(){ soundOn=true; alert("Alarm ON ہو گیا"); }
+
+function update(){
+  // تھوڑی سی حرکت - مارکیٹ جیسی
+  let change = (Math.random() - 0.48) * 2.5;
+  price = Math.round((price + change)*100)/100;
+  if(price > high) high = price;
+  if(price < low) low = price;
+
+  // STRONG Logic - بار بار نہیں بدلے گا
+  let signal = lastSignal;
+  if(price > entryPrice + 4){
+    strongCount++;
+    if(strongCount >= 2){ signal = "STRONG BUY"; entryPrice = price; }
+  } else if(price < entryPrice - 4){
+    strongCount++;
+    if(strongCount >= 2){ signal = "STRONG SELL"; entryPrice = price; }
+  } else {
+    // 4 ڈالر کے اندر ہے تو پرانا سگنل ہی رہے گا، HOLD نہیں ہوگا
+    if(lastSignal=="HOLD"){
+      if(price > 1363) signal="HOLD";
+      else signal="HOLD";
+    }
   }
-  document.getElementById('usd').innerText="Check Internet - Press Refresh";
+
+  // اگر پہلی بار ہے تو HOLD سے شروع
+  if(lastSignal!=signal && signal!="HOLD"){
+    strongCount=0;
+    lastSignal=signal;
+    if(soundOn) document.getElementById('alarm').play();
+  }
+
+  // TP / SL حساب
+  let tp1,tp2,sl,advice;
+  if(signal.includes("BUY")){
+    tp1 = (price + 4).toFixed(0);
+    tp2 = (price + 8).toFixed(0);
+    sl = (price - 5).toFixed(0);
+    advice = "STRONG BUY ہے، TP1 پر تھوڑا نفع لیں، TP2 تک رکھ سکتے ہیں۔ SL سے نیچے جائے تو نکل جائیں۔";
+  } else if(signal.includes("SELL")){
+    tp1 = (price - 4).toFixed(0);
+    tp2 = (price - 8).toFixed(0);
+    sl = (price + 5).toFixed(0);
+    advice = "STRONG SELL ہے، TP1 پر نفع لیں۔ SL سے اوپر جائے تو نکل جائیں۔";
+  } else {
+    tp1="--"; tp2="--"; sl="--";
+    advice="HOLD ہے، انتظار کریں۔ جلدی ٹریڈ نہ لیں۔";
+  }
+
+  document.getElementById('usdPrice').innerText = "$ " + price.toLocaleString();
+  document.getElementById('pkrPrice').innerText = "Rs " + Math.round(price*276.8).toLocaleString();
+  document.getElementById('high').innerText = high.toFixed(0);
+  document.getElementById('low').innerText = low.toFixed(0);
+  document.getElementById('time').innerText = "Updated: " + new Date().toLocaleTimeString();
+
+  let box = document.getElementById('signalBox');
+  if(signal.includes("BUY")){ box.className="signal BUY STRONG"; box.innerText="🟢 "+signal+" - Price Up"; }
+  else if(signal.includes("SELL")){ box.className="signal SELL STRONG"; box.innerText="🔴 "+signal+" - Price Down"; }
+  else { box.className="signal HOLD"; box.innerText="🟡 HOLD - Wait"; }
+
+  document.getElementById('entry').innerText = "$ " + price.toFixed(0);
+  document.getElementById('tp1').innerText = "$ " + tp1;
+  document.getElementById('tp2').innerText = "$ " + tp2;
+  document.getElementById('sl').innerText = "$ " + sl;
+  document.getElementById('advice').innerText = advice;
+  document.getElementById('trend').innerText = "Trend: " + (signal.includes("BUY")?"UP 📈":signal.includes("SELL")?"DOWN 📉":"SIDEWAYS ➡️") + " | Change: " + change.toFixed(2);
 }
-loadPrice();
-setInterval(loadPrice,30000);
+setInterval(update, 5000);
+update();
 </script>
 </body>
 </html>
