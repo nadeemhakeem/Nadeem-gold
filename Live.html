@@ -28,6 +28,7 @@ input{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px so
 .tfrow button.on1{background:#1b8a4b}.tfrow button.on-1{background:#c0392b}.tfrow button.on0{background:#555}
 .chips{display:flex;gap:6px;justify-content:center;font-size:13px;margin-top:6px}
 .chips div{padding:4px 10px;border-radius:20px;background:#15140f;border:1px solid #38362c}
+.autobtn{width:100%;padding:8px;margin-top:6px;border:1px solid #38362c;background:#15140f;color:#e0b43c;border-radius:8px;font-size:13px}
 </style>
 </head>
 <body>
@@ -59,28 +60,29 @@ input{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px so
 
 <div class="card">
 <h2>Entry / SL / TP</h2>
-<label>Entry price (MT5 se live price likho)</label>
-<input id="en" type="number" inputmode="decimal" placeholder="e.g. 3640.00">
+<label>Entry price (live price khud bharti hai, MT5 ki price se badal sakte ho)</label>
+<input id="en" type="number" inputmode="decimal" placeholder="Live price aa rahi hai...">
+<button class="autobtn" id="useLive">Live price dobara bharo</button>
 <div class="row">
 <div><label>SL distance ($)</label><input id="sl" type="number" inputmode="decimal" value="8"></div>
 <div><label>Reward : Risk</label><input id="rr" type="number" inputmode="decimal" value="2"></div>
 </div>
 <div class="row">
-<div><label>Balance ($)</label><input id="bal" type="number" inputmode="decimal" value="100"></div>
+<div><label>Balance (dollar mein)</label><input id="bal" type="number" inputmode="decimal" value="1100"></div>
 <div><label>Risk %</label><input id="rk" type="number" inputmode="decimal" value="1"></div>
 </div>
-<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cent" style="width:auto"> Cent account</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cent" style="width:auto" checked> Standard Cent account</label>
 <div id="out" style="margin-top:8px"></div>
-<div class="note">Ye calculator upar wale BUY/SELL faisle ke mutabiq chalta hai. WAIT ho to trade mat lo.</div>
+<div class="note">Cent account mein MT5 balance cents mein dikhta hai. Yahan dollar likho (cents ÷ 100). WAIT ho to trade mat lo.</div>
 </div>
 
-<div class="note">Signal TradingView ke indicators ka summary hai. Guaranteed nahi. SL zaroor lagao, pehle demo par test karo. Exness ki price OANDA se thori alag ho sakti hai, entry MT5 ki price se likho.</div>
+<div class="note">Signal TradingView ke indicators ka summary hai. Guaranteed nahi. SL zaroor lagao. Price OANDA ki hai, Exness se thori alag ho sakti hai. Order lagate waqt MT5 ki price se SL/TP ka fasla rakho. Lot size MT5 mein symbol ki Contract Specification se check kar lo.</div>
 
 <script>
 const $=id=>document.getElementById(id);
 const SL={'5m':4,'15m':8,'1h':15,'4h':30};
 const S={m5:0,m15:0,m60:0};
-let dir=0,autoOk=false;
+let dir=0,autoOk=false,typed=false,livePrice=0;
 const nm=v=>v>0?'Buy':v<0?'Sell':'Neutral';
 
 function load(iv){
@@ -112,10 +114,12 @@ document.querySelectorAll('.tfrow').forEach(r=>r.querySelectorAll('button').forE
 const cls=v=>v>=0.1?1:v<=-0.1?-1:0;
 async function auto(){
  try{
-  const u='https://scanner.tradingview.com/symbol?symbol=OANDA%3AXAUUSD&fields='+encodeURIComponent('Recommend.All|5,Recommend.All|15,Recommend.All|60')+'&no_404=true';
+  const f='Recommend.All|5,Recommend.All|15,Recommend.All|60,close';
+  const u='https://scanner.tradingview.com/symbol?symbol=OANDA%3AXAUUSD&fields='+encodeURIComponent(f)+'&no_404=true';
   const j=await (await fetch(u)).json();
   if(typeof j['Recommend.All|15']!=='number')throw 0;
   S.m5=cls(j['Recommend.All|5']);S.m15=cls(j['Recommend.All|15']);S.m60=cls(j['Recommend.All|60']);
+  if(typeof j.close==='number'){livePrice=j.close;if(!typed)$('en').value=livePrice.toFixed(2)}
   autoOk=true;$('manual').style.display='none';decide();
  }catch(e){
   if(!autoOk){$('manual').style.display='block';decide()}
@@ -127,16 +131,20 @@ function calc(){
  if(dir===0){$('out').innerHTML='<div class="note">Abhi WAIT hai, trade nahi.</div>';return}
  if(!(en>0&&sl>0&&rr>0&&bal>0&&rk>0)){$('out').innerHTML='<div class="note">Entry price likho.</div>';return}
  const slp=dir>0?en-sl:en+sl,tp=dir>0?en+sl*rr:en-sl*rr;
- const risk=bal*rk/100,std=risk/(sl*100),lot=cent?std*100:std;
+ const risk=bal*rk/100,std=risk/(sl*100);
+ const lot=Math.floor((cent?std*100:std)*100)/100;
+ const real=lot*(cent?0.01:1)*sl*100;
  $('out').innerHTML=
  `<div class="res en"><span>${dir>0?'BUY':'SELL'} Entry</span><b>${en.toFixed(2)}</b></div>
  <div class="res sl"><span>Stop Loss</span><b>${slp.toFixed(2)}</b></div>
  <div class="res tp"><span>Take Profit</span><b>${tp.toFixed(2)}</b></div>
  <div class="res"><span>Lot size</span><b>${lot.toFixed(2)}</b></div>
- <div class="res"><span>Risk / Profit</span><b>$${risk.toFixed(2)} / $${(risk*rr).toFixed(2)}</b></div>`+
- (lot<0.01?'<div class="note" style="color:#ee6b5c">Lot 0.01 se kam hai. SL barhao ya cent account use karo.</div>':'');
+ <div class="res"><span>Risk / Profit</span><b>$${real.toFixed(2)} / $${(real*rr).toFixed(2)}</b></div>`+
+ (lot<0.01?'<div class="note" style="color:#ee6b5c">Lot 0.01 se kam hai. SL barhao ya risk % barhao.</div>':'');
 }
 ['en','sl','rr','bal','rk','cent'].forEach(i=>$(i).oninput=calc);
+$('en').addEventListener('input',()=>{typed=true});
+$('useLive').onclick=()=>{typed=false;if(livePrice)$('en').value=livePrice.toFixed(2);calc()};
 load('15m');decide();auto();setInterval(auto,60000);
 </script>
 </body>
