@@ -7,11 +7,27 @@
 <style>
 body{margin:0;padding:12px;background:#15140f;color:#f1efe6;font-family:system-ui,sans-serif;max-width:520px;margin-inline:auto}
 h1{font-size:18px;margin:6px 0 10px}
+h2{font-size:16px;margin:0 0 6px}
 .box{margin-bottom:14px;border-radius:12px;overflow:hidden}
 .tabs{display:flex;gap:6px;margin-bottom:8px}
 .tabs button{flex:1;padding:9px;border:1px solid #38362c;background:#201f19;color:#f1efe6;border-radius:8px;font-size:14px}
 .tabs button.on{background:#e0b43c;color:#15140f}
+.card{background:#201f19;border:1px solid #38362c;border-radius:12px;padding:14px;margin-bottom:14px}
+label{display:block;font-size:13px;color:#a29f92;margin:10px 0 4px}
+input{width:100%;box-sizing:border-box;padding:10px;font-size:16px;border:1px solid #38362c;border-radius:8px;background:#15140f;color:#f1efe6}
+.row{display:flex;gap:8px}.row>div{flex:1}
+.res{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed #38362c;font-size:16px}
+.res:last-child{border:0}
+.sl b{color:#ee6b5c}.tp b{color:#3fc77a}.en b{color:#e0b43c}
 .note{font-size:12px;color:#a29f92;text-align:center;margin-top:8px}
+#dec{font-size:34px;font-weight:800;text-align:center;padding:18px;border-radius:12px;margin-bottom:8px}
+.D1{background:#1b8a4b;color:#fff}.D-1{background:#c0392b;color:#fff}.D0{background:#38362c;color:#a29f92}
+.tfrow{display:flex;align-items:center;gap:6px;margin:6px 0}
+.tfrow span{width:34px;font-size:14px}
+.tfrow button{flex:1;padding:9px;border:1px solid #38362c;background:#15140f;color:#f1efe6;border-radius:8px}
+.tfrow button.on1{background:#1b8a4b}.tfrow button.on-1{background:#c0392b}.tfrow button.on0{background:#555}
+.chips{display:flex;gap:6px;justify-content:center;font-size:13px;margin-top:6px}
+.chips div{padding:4px 10px;border-radius:20px;background:#15140f;border:1px solid #38362c}
 </style>
 </head>
 <body>
@@ -24,26 +40,104 @@ h1{font-size:18px;margin:6px 0 10px}
 </script></div>
 </div>
 
+<div class="card">
+<div id="dec" class="D0">WAIT</div>
+<div class="chips"><div id="c5">5m</div><div id="c15">15m</div><div id="c60">1h</div></div>
+<div id="why" class="note"></div>
+<div id="manual" style="display:none;margin-top:10px">
+<div class="note" style="text-align:left">Auto signal nahi aaya. Neeche gauge dekh kar chuno:</div>
+<div class="tfrow" data-k="m5"><span>5m</span><button data-v="1">Buy</button><button data-v="0">Neutral</button><button data-v="-1">Sell</button></div>
+<div class="tfrow" data-k="m15"><span>15m</span><button data-v="1">Buy</button><button data-v="0">Neutral</button><button data-v="-1">Sell</button></div>
+<div class="tfrow" data-k="m60"><span>1h</span><button data-v="1">Buy</button><button data-v="0">Neutral</button><button data-v="-1">Sell</button></div>
+</div>
+</div>
+
 <div class="tabs" id="tabs">
 <button data-i="5m">5m</button><button data-i="15m" class="on">15m</button><button data-i="1h">1h</button><button data-i="4h">4h</button>
 </div>
 <div class="box" id="ta"></div>
 
-<div class="note">Signal TradingView ke indicators ka summary hai. Guaranteed nahi. SL zaroor lagao, pehle demo par test karo.</div>
+<div class="card">
+<h2>Entry / SL / TP</h2>
+<label>Entry price (MT5 se live price likho)</label>
+<input id="en" type="number" inputmode="decimal" placeholder="e.g. 3640.00">
+<div class="row">
+<div><label>SL distance ($)</label><input id="sl" type="number" inputmode="decimal" value="8"></div>
+<div><label>Reward : Risk</label><input id="rr" type="number" inputmode="decimal" value="2"></div>
+</div>
+<div class="row">
+<div><label>Balance ($)</label><input id="bal" type="number" inputmode="decimal" value="100"></div>
+<div><label>Risk %</label><input id="rk" type="number" inputmode="decimal" value="1"></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cent" style="width:auto"> Cent account</label>
+<div id="out" style="margin-top:8px"></div>
+<div class="note">Ye calculator upar wale BUY/SELL faisle ke mutabiq chalta hai. WAIT ho to trade mat lo.</div>
+</div>
+
+<div class="note">Signal TradingView ke indicators ka summary hai. Guaranteed nahi. SL zaroor lagao, pehle demo par test karo. Exness ki price OANDA se thori alag ho sakti hai, entry MT5 ki price se likho.</div>
 
 <script>
+const $=id=>document.getElementById(id);
+const SL={'5m':4,'15m':8,'1h':15,'4h':30};
+const S={m5:0,m15:0,m60:0};
+let dir=0,autoOk=false;
+const nm=v=>v>0?'Buy':v<0?'Sell':'Neutral';
+
 function load(iv){
- const ta=document.getElementById('ta');ta.innerHTML='';
+ const ta=$('ta');ta.innerHTML='';
  const c=document.createElement('div');c.className='tradingview-widget-container';
  const w=document.createElement('div');w.className='tradingview-widget-container__widget';c.appendChild(w);
  const s=document.createElement('script');
  s.src='https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';s.async=true;
  s.textContent=JSON.stringify({interval:iv,width:'100%',isTransparent:false,height:450,symbol:'OANDA:XAUUSD',showIntervalTabs:false,displayMode:'single',locale:'en',colorTheme:'dark'});
  c.appendChild(s);ta.appendChild(c);
+ $('sl').value=SL[iv];calc();
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');load(b.dataset.i)});
-load('15m');
+
+function decide(){
+ const a=S.m5,b=S.m15,c=S.m60;
+ if(c>0&&b>0&&a>=0)dir=1;else if(c<0&&b<0&&a<=0)dir=-1;else dir=0;
+ const d=$('dec');d.className='D'+dir;
+ d.textContent=dir>0?'BUY 🟢':dir<0?'SELL 🔴':'WAIT ⏳';
+ $('c5').textContent='5m: '+nm(a);$('c15').textContent='15m: '+nm(b);$('c60').textContent='1h: '+nm(c);
+ $('why').textContent=dir?'1h aur 15m ek taraf hain. SL zaroor lagao.':'Signal mix hai ya saaf nahi. Abhi trade mat lo.';
+ document.querySelectorAll('.tfrow').forEach(r=>{
+  r.querySelectorAll('button').forEach(x=>{x.className=+x.dataset.v===S[r.dataset.k]?'on'+x.dataset.v:''})});
+ calc();
+}
+document.querySelectorAll('.tfrow').forEach(r=>r.querySelectorAll('button').forEach(x=>x.onclick=()=>{S[r.dataset.k]=+x.dataset.v;decide()}));
+
+const cls=v=>v>=0.1?1:v<=-0.1?-1:0;
+async function auto(){
+ try{
+  const u='https://scanner.tradingview.com/symbol?symbol=OANDA%3AXAUUSD&fields='+encodeURIComponent('Recommend.All|5,Recommend.All|15,Recommend.All|60')+'&no_404=true';
+  const j=await (await fetch(u)).json();
+  if(typeof j['Recommend.All|15']!=='number')throw 0;
+  S.m5=cls(j['Recommend.All|5']);S.m15=cls(j['Recommend.All|15']);S.m60=cls(j['Recommend.All|60']);
+  autoOk=true;$('manual').style.display='none';decide();
+ }catch(e){
+  if(!autoOk){$('manual').style.display='block';decide()}
+ }
+}
+
+function calc(){
+ const en=parseFloat($('en').value),sl=+$('sl').value,rr=+$('rr').value,bal=+$('bal').value,rk=+$('rk').value,cent=$('cent').checked;
+ if(dir===0){$('out').innerHTML='<div class="note">Abhi WAIT hai, trade nahi.</div>';return}
+ if(!(en>0&&sl>0&&rr>0&&bal>0&&rk>0)){$('out').innerHTML='<div class="note">Entry price likho.</div>';return}
+ const slp=dir>0?en-sl:en+sl,tp=dir>0?en+sl*rr:en-sl*rr;
+ const risk=bal*rk/100,std=risk/(sl*100),lot=cent?std*100:std;
+ $('out').innerHTML=
+ `<div class="res en"><span>${dir>0?'BUY':'SELL'} Entry</span><b>${en.toFixed(2)}</b></div>
+ <div class="res sl"><span>Stop Loss</span><b>${slp.toFixed(2)}</b></div>
+ <div class="res tp"><span>Take Profit</span><b>${tp.toFixed(2)}</b></div>
+ <div class="res"><span>Lot size</span><b>${lot.toFixed(2)}</b></div>
+ <div class="res"><span>Risk / Profit</span><b>$${risk.toFixed(2)} / $${(risk*rr).toFixed(2)}</b></div>`+
+ (lot<0.01?'<div class="note" style="color:#ee6b5c">Lot 0.01 se kam hai. SL barhao ya cent account use karo.</div>':'');
+}
+['en','sl','rr','bal','rk','cent'].forEach(i=>$(i).oninput=calc);
+load('15m');decide();auto();setInterval(auto,60000);
 </script>
 </body>
 </html>
