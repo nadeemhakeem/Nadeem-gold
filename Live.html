@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XAUUSD Live</title>
+<style>
+body{margin:0;padding:12px;background:#15140f;color:#f1efe6;font-family:system-ui,sans-serif;max-width:520px;margin-inline:auto}
+h1{font-size:18px;margin:6px 0 10px}
+.box{margin-bottom:14px;border-radius:12px;overflow:hidden}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs button{flex:1;padding:9px;border:1px solid #38362c;background:#201f19;color:#f1efe6;border-radius:8px;font-size:14px}
+.tabs button.on{background:#e0b43c;color:#15140f}
+.note{font-size:12px;color:#a29f92;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<h1>🥇 XAUUSD Live</h1>
+
+<div class="box">
+<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>
+<script src="https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js" async>
+{"symbol":"OANDA:XAUUSD","width":"100%","colorTheme":"dark","isTransparent":false,"locale":"en"}
+</script></div>
+</div>
+
+<div class="tabs" id="tabs">
+<button data-i="5m">5m</button><button data-i="15m" class="on">15m</button><button data-i="1h">1h</button><button data-i="4h">4h</button>
+</div>
+<div class="box" id="ta"></div>
+
+<div class="note">Signal TradingView ke indicators ka summary hai. Guaranteed nahi. SL zaroor lagao, pehle demo par test karo.</div>
+
+<script>
+function load(iv){
+ const ta=document.getElementById('ta');ta.innerHTML='';
+ const c=document.createElement('div');c.className='tradingview-widget-container';
+ const w=document.createElement('div');w.className='tradingview-widget-container__widget';c.appendChild(w);
+ const s=document.createElement('script');
+ s.src='https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js';s.async=true;
+ s.textContent=JSON.stringify({interval:iv,width:'100%',isTransparent:false,height:450,symbol:'OANDA:XAUUSD',showIntervalTabs:false,displayMode:'single',locale:'en',colorTheme:'dark'});
+ c.appendChild(s);ta.appendChild(c);
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');load(b.dataset.i)});
+load('15m');
+</script>
+</body>
+</html>
